@@ -121,4 +121,24 @@ config DAMON_LRU_SORT
 	  protect frequently accessed (hot) pages while rarely accessed (cold)
 	  pages reclaimed first under memory pressure.
 
+config DAMON_CONTPTE
+	bool "DAMON-driven ARM64 contiguous PTE folding"
+	depends on DAMON_VADDR && ARM64 && MMU
+	help
+	  Use DAMON's hot/cold tracking to identify hot, sequential virtual
+	  memory regions of a target process and force the ARM64 contpte
+	  layer to fold eligible CONT_PTE_SIZE-aligned runs of regular PTEs
+	  into contiguous PTE entries.  The MMU can then use a single TLB
+	  entry per CONT_PTES-sized run, giving a cheaper, less fragmented
+	  alternative to THP for workloads with high access frequency over
+	  physically contiguous, naturally aligned page runs.
+
+	  Folding only happens when DAMON observes a region accessed at
+	  least min_nr_accesses times during an aggregation interval, and
+	  uses the architecture's __contpte_try_fold() helper so it
+	  cooperates with (rather than fights) the in-kernel contpte state
+	  machine.
+
+	  If unsure, say N.
+
 endmenu
